@@ -7,7 +7,7 @@ from apps.billing.models import Plan
 class SubscriptionCreate(View):
 
     def get(self, request):
-        plans = Plan.objects.filter(active=True).only("id", "name", "value", "cycle").order_by("cycle", "value", "id")
+        plans = Plan.objects.filter(is_active=True).only("id", "name", "value", "cycle").order_by("cycle", "value", "id")
 
         cycles = {label.lower(): value for value, label in Plan.Cycle.choices}
         plan_name = request.GET.get("plano", "").strip().lower()
@@ -39,7 +39,7 @@ class SubscriptionRenew(LoginRequiredMixin, View):
                     "id": plan.id,
                     "name": f"{plan.name} - R$ {str(plan.value).replace('.', ',')} / {plan.get_cycle_display()}",
                 }
-                for plan in Plan.objects.filter(active=True).only("id", "name", "value", "cycle").order_by("cycle", "value", "id")
+                for plan in Plan.objects.filter(is_active=True).only("id", "name", "value", "cycle").order_by("cycle", "value", "id")
             ],
         })
 

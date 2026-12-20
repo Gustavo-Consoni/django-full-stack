@@ -43,7 +43,7 @@ class SubscriptionRenewSerializer(CreditCardSerializer):
 
     def validate_plan(self, value):
         try:
-            return Plan.objects.get(id=value, active=True)
+            return Plan.objects.get(id=value, is_active=True)
         except Plan.DoesNotExist:
             raise serializers.ValidationError("Esse plano não existe ou está inativo no momento")
 

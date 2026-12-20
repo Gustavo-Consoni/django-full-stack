@@ -219,7 +219,7 @@ document.addEventListener("alpine:init", () => {
                     this.qrcode_modal.show = true
                     this.subscriptionPolling()
                 } else if (this.subscription.billing_type == "CREDIT_CARD") {
-                    window.location.href = "{% url 'workouts_template' %}"
+                    window.location.href = "{% url 'profile' %}"
                 }
             })
             .catch(data => {
@@ -248,7 +248,7 @@ document.addEventListener("alpine:init", () => {
                 .then(response => {
                     if (response.ok) {
                         clearInterval(this.polling_interval.time)
-                        window.location.href = "{% url 'workouts_template' %}"
+                        window.location.href = "{% url 'profile' %}"
                     }
                 })
             }, 10000)
