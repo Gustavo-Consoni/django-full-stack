@@ -6,9 +6,18 @@ from apps.billing import models
 @admin.register(models.Plan)
 class PlanAdmin(ModelAdmin):
     list_per_page = 20
-    list_display = ["name", "value", "cycle", "active", "free_period", "refund_period", "created_at"]
-    list_filter = ["cycle", "active"]
+    list_display = ["name", "value", "cycle", "free_period", "refund_period", "is_active", "created_at"]
+    list_filter = ["cycle", "is_active"]
     search_fields = ["name"]
+
+
+@admin.register(models.Coupon)
+class CouponAdmin(ModelAdmin):
+    list_per_page = 20
+    list_display = ["code", "discount", "maximum_uses", "single_use", "is_active", "activation_date", "deactivation_date", "created_at"]
+    list_filter = ["is_active"]
+    search_fields = ["code"]
+    autocomplete_fields = ["affiliate", "plans"]
 
 
 @admin.register(models.Customer)
@@ -26,7 +35,7 @@ class CustomerAdmin(ModelAdmin):
 @admin.register(models.Subscription)
 class SubscriptionAdmin(ModelAdmin):
     list_per_page = 20
-    list_display = ["get_user", "plan", "billing_type", "status", "next_due", "created_at"]
+    list_display = ["get_user", "plan", "billing_type", "next_due", "status", "created_at"]
     list_filter = ["plan", "billing_type", "status"]
     search_fields = ["customer__user__email", "customer__customer_id", "subscription_id"]
     autocomplete_fields = ["customer", "plan"]
@@ -64,7 +73,7 @@ class SubscriptionHistoryAdmin(ModelAdmin):
 @admin.register(models.Payment)
 class PaymentAdmin(ModelAdmin):
     list_per_page = 20
-    list_display = ["get_user", "value", "billing_type", "status", "paid_at", "due_date", "created_at"]
+    list_display = ["get_user", "value", "billing_type", "paid_at", "due_date", "status", "created_at"]
     list_filter = ["billing_type", "status"]
     search_fields = ["subscription__customer__user__email", "subscription__customer__customer_id", "subscription__subscription_id", "payment_id"]
     autocomplete_fields = ["subscription", "customer"]

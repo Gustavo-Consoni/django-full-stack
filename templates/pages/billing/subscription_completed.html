@@ -3,15 +3,15 @@
 
 
 {% block "body" %}
-<div class="-z-10 fixed inset-0 mx-auto max-w-xl pointer-events-none">
-    <div class="top-32 left-8 absolute bg-blue-600/30 blur-[128px] rounded-full size-64"></div>
-    <div class="right-8 bottom-0 absolute bg-blue-600/30 blur-[128px] rounded-full size-64"></div>
-    <div class="top-0 absolute bg-linear-to-b from-[#101010] to-transparent w-full h-8"></div>
+<div class="-z-10 fixed inset-0 mx-auto max-w-md pointer-events-none">
+    <div class="top-16 left-0 absolute bg-radial from-blue-600/70 to-transparent blur-[128px] rounded-full size-64"></div>
+    <div class="right-0 bottom-0 absolute bg-radial from-blue-600/70 to-transparent blur-[128px] rounded-full size-64"></div>
+    <div class="sm:hidden top-0 absolute bg-linear-to-b from-[#101010] to-transparent w-full h-8"></div>
 </div>
 
 <div class="space-y-8 w-full max-w-md">
     <div class="space-y-4">
-        <img class="mx-auto w-14" src="{% static 'images/logo/colada-sem-fundo-192x192.png' %}" loading="lazy">
+        <img class="mx-auto w-12" src="{% static 'images/logo/colada-sem-fundo-192x192.png' %}" loading="lazy">
         <p class="font-teko font-semibold text-white text-xl text-center">Agora você faz parte do time SpacePro</p>
         <p class="text-gray-300 text-sm text-center">Faça o download do nosso aplicativo selecionando uma das opções abaixo para ter acesso aos treinos</p>
     </div>
@@ -29,6 +29,10 @@
             <p>Play Store</p>
         </c-html.a>
     </div>
+    <div class="text-center">
+        <span class="text-white text-sm">Já está pelo aplicativo?</span>
+        <c-html.a variant="link" href="{% url 'login' %}">Acesse sua conta</c-html.a>
+    </div>
 </div>
 {% endblock %}
 
@@ -38,7 +42,7 @@
 document.addEventListener("alpine:init", () => {
     Alpine.data("alpine", () => ({
 
-        
+
 
     }))
 })

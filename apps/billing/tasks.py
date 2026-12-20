@@ -16,8 +16,9 @@ def create_recurring_payments():
     subscriptions = (
         Subscription.objects
         .filter(
-            Q(billing_type="PIX", next_due__range=(today + timedelta(days=2), today + timedelta(days=8)), pix_authorization_id__isnull=False) |
+            Q(billing_type="PIX", next_due__range=(today + timedelta(days=2), today + timedelta(days=4)), pix_authorization_id__isnull=False) |
             Q(billing_type="CREDIT_CARD", next_due__lte=today, credit_card_token__isnull=False),
+            recurring_type="MANUAL",
             status="ACTIVE",
         )
         .select_related("customer", "plan")
@@ -52,4 +53,4 @@ def create_recurring_payments():
             deactivate_subscription(subscription)
             capture_exception(error)
 
-        sleep(0.5)
+        sleep(1)

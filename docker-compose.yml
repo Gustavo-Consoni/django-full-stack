@@ -1,7 +1,9 @@
+name: "base"
+
 services:
   django:
     build: .
-    container_name: django
+    container_name: base-django
     entrypoint: /app/entrypoint.sh
     volumes:
       - media_data:/app/media
@@ -10,64 +12,63 @@ services:
     env_file:
       - .env
     depends_on:
-      - postgres
       - redis
+      - postgres
     restart: always
-
   nginx:
-    image: nginx:1.28.3-alpine
-    container_name: nginx
+    image: nginx:1.30.5-alpine
+    container_name: base-nginx
     ports:
+      - "80:80"
       - "443:443"
     volumes:
       - media_data:/media
       - static_data:/staticfiles
       - gunicorn_socket:/run/gunicorn
       - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/lib/letsencrypt-webroot:/var/www/certbot:ro
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - django
     restart: always
-
   postgres:
-    image: postgres:17.9
-    container_name: postgres
+    image: postgres:18.7
+    container_name: base-postgres
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     env_file:
       - .env
     restart: always
-
   redis:
-    image: redis:8.6.2-alpine
-    container_name: redis
-    volumes:
-      - redis_data:/data
+    image: redis:8.10.5-alpine
+    container_name: base-redis
     restart: always
-
   celery:
     build: .
-    container_name: celery
-    command: celery -A core worker --loglevel=info
+    container_name: base-celery
+    command: celery -A core worker --loglevel=info --concurrency=2
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles:ro
     env_file:
       - .env
     depends_on:
       - redis
+      - postgres
     restart: always
-
   celery-beat:
     build: .
-    container_name: celery-beat
+    container_name: base-celery-beat
     command: celery -A core beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
     env_file:
       - .env
     depends_on:
       - redis
+      - postgres
     restart: always
 
 volumes:
   media_data:
   static_data:
-  redis_data:
   postgres_data:
   gunicorn_socket:

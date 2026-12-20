@@ -1,0 +1,251 @@
+{% extends "layouts/standard.html" %}
+
+
+{% block "head" %}
+<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/mask@3.17.3/dist/cdn.min.js"></script>
+{% endblock %}
+
+
+{% block "body" %}
+<div class="-z-10 fixed inset-0 mx-auto max-w-xl pointer-events-none">
+    <div class="top-16 left-0 absolute bg-radial from-blue-600/70 to-transparent blur-[128px] rounded-full size-64"></div>
+    <div class="right-0 bottom-0 absolute bg-radial from-blue-600/70 to-transparent blur-[128px] rounded-full size-64"></div>
+    <div class="sm:hidden top-0 absolute bg-linear-to-b from-[#101010] to-transparent w-full h-8"></div>
+</div>
+
+<div class="bg-white/5 backdrop-blur-xl backdrop-saturate-150 border border-white/15 rounded-2xl">
+    <div class="p-4 text-center">
+        <p class="font-teko font-semibold text-white text-2xl tracking-wide">Dados Pessoais</p>
+        <p class="text-gray-300 text-sm">Mantenha suas informações atualizadas</p>
+    </div>
+
+    <div class="space-y-8 p-4">
+        <div class="flex max-sm:flex-col justify-between sm:items-center gap-2 text-sm">
+            <p class="font-medium text-white">Nome</p>
+            <p class="text-gray-300" x-text="`${user.first_name ?? ''} ${user.last_name ?? ''}`.trim() || '-'"></p>
+        </div>
+
+        <div class="flex max-sm:flex-col justify-between sm:items-center gap-2 text-sm">
+            <p class="font-medium text-white">Email</p>
+            <p class="text-gray-300" x-text="user.email || '-'"></p>
+        </div>
+
+        <div class="flex max-sm:flex-col justify-between sm:items-center gap-2 text-sm">
+            <p class="font-medium text-white">Telefone</p>
+            <p class="text-gray-300" x-text="user.phone_number || '-'"></p>
+        </div>
+
+        <div class="flex max-sm:flex-col justify-between sm:items-center gap-2 text-sm">
+            <p class="font-medium text-white">Data de Nascimento</p>
+            <p class="text-gray-300" x-text="user.birth_date || '-'"></p>
+        </div>
+
+        <c-html.button class="w-full" variant="confirm" @click="profileUpdateModal.show = true" type="button">Gerenciar</c-html.button>
+    </div>
+</div>
+
+<div class="bg-white/5 backdrop-blur-xl backdrop-saturate-150 border border-white/15 rounded-2xl">
+    <div class="p-4 text-center">
+        <p class="font-teko font-semibold text-white text-2xl tracking-wide">Assinatura</p>
+        <p class="text-gray-300 text-sm">Qualquer dúvida entre em contato</p>
+    </div>
+
+    <div class="space-y-8 p-4">
+        <div class="flex max-sm:flex-col justify-between sm:items-center gap-2 text-sm">
+            <p class="font-medium text-white">Plano</p>
+            <p class="text-gray-300" x-text="subscription.plan.name || '-'"></p>
+        </div>
+
+        <div class="flex max-sm:flex-col justify-between sm:items-center gap-2 text-sm">
+            <p class="font-medium text-white">Situação da assinatura</p>
+            <p class="text-gray-300" x-text="subscription.status_display || '-'"></p>
+        </div>
+
+        <div class="flex max-sm:flex-col justify-between sm:items-center gap-2 text-sm">
+            <p class="font-medium text-white">Próxima cobrança</p>
+            <p class="text-gray-300" x-text="subscription.next_due_display || '-'"></p>
+        </div>
+
+        <c-html.button class="w-full" variant="confirm" @click="subscriptionModal = true" type="button">Gerenciar</c-html.button>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block "components" %}
+<c-modal title="Editar perfil" variable="profileUpdateModal.show" position="right">
+    <form class="space-y-4" @submit.prevent="userUpdate()">
+        <c-html.input
+            label="Nome"
+            name="first_name"
+            x-model="user.first_name"
+            errors="profileUpdateModal.errors.first_name"
+            type="text"
+            maxlength="100"
+            required
+        ></c-html.input>
+        <c-html.input
+            label="Sobrenome"
+            name="last_name"
+            x-model="user.last_name"
+            errors="profileUpdateModal.errors.last_name"
+            type="text"
+            maxlength="100"
+            required
+        ></c-html.input>
+        <c-html.input
+            label="Telefone"
+            name="phone_number"
+            x-model="user.phone_number"
+            errors="profileUpdateModal.errors.phone_number"
+            x-mask="(99) 99999-9999"
+            type="text"
+            required
+        ></c-html.input>
+        <c-html.input
+            label="Data de Nascimento"
+            name="birth_date"
+            x-model="user.birth_date"
+            errors="profileUpdateModal.errors.birth_date"
+            x-mask="99/99/9999"
+            type="text"
+            required
+        ></c-html.input>
+        <c-html.button class="w-full" variant="confirm" ::disabled="loading" type="submit">
+            <c-icon.solid.20.arrow_path class="animate-spin" x-show="loading" x-cloak></c-icon.solid.20.arrow_path>
+            <p x-show="!loading" x-cloak>Atualizar</p>
+        </c-html.button>
+    </form>
+</c-modal>
+
+<c-modal title="Assinatura" variable="subscriptionModal" position="right">
+    <template x-if="subscription.status == 'ACTIVE'">
+        <div class="space-y-4">
+            <c-html.button class="w-full" variant="cancel" @click="subscriptionCancelModal = true" type="button">Cancelar</c-html.button>
+        </div>
+    </template>
+    <template x-if="subscription.status != 'ACTIVE'">
+        <div class="space-y-4">
+            <c-html.a class="w-full" variant="confirm" href="{% url 'subscription_renew_template' %}" type="button">Renovar</c-html.a>
+        </div>
+    </template>
+</c-modal>
+
+<c-modal class="w-full" variable="subscriptionCancelModal">
+    <div class="space-y-2 p-4 border-white/15 border-b text-center">
+        <p class="font-teko font-semibold text-2xl tracking-wide">Deseja cancelar sua assinatura?</p>
+        <p class="text-gray-300 text-sm">Ao confirmar você perderá o acesso aos treinos e não receberá novas cobranças</p>
+    </div>
+    <form class="space-y-4 p-4" @submit.prevent="subscriptionCancel()">
+        <c-html.button class="w-full" variant="confirm" ::disabled="loading" type="submit">
+            <c-icon.solid.20.arrow_path class="animate-spin" x-show="loading" x-cloak></c-icon.solid.20.arrow_path>
+            <p x-show="!loading" x-cloak>Cancelar</p>
+        </c-html.button>
+    </form>
+</c-modal>
+{% endblock %}
+
+
+{% block "script" %}
+<script>
+document.addEventListener("alpine:init", () => {
+    Alpine.data("alpine", () => ({
+
+        loading: false,
+        user: {},
+        subscription: {
+            plan: {},
+        },
+        profileUpdateModal: {
+            show: false,
+            errors: {},
+        },
+        subscriptionModal: false,
+        subscriptionCancelModal: false,
+
+        init() {
+            this.getData()
+        },
+
+        getData() {
+            fetch("{% url 'profile_data' %}")
+            .then(response => response.json())
+            .then(data => {
+                this.user = data.user
+                this.subscription = data.subscription
+            })
+        },
+
+        userUpdate() {
+            if (this.loading) return
+            this.loading = true
+
+            fetch("{% url 'profile_update' %}", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}",
+                },
+                body: JSON.stringify({
+                    ...this.user
+                }),
+            })
+            .then(async response => {
+                const data = await response.json()
+                if (!response.ok) throw data
+                return data
+            })
+            .then(data => {
+                this.profileUpdateModal.show = false
+                this.$dispatch("show-message", {
+                    message: "Dados pessoais atualizados",
+                    messageType: "success",
+                })
+            })
+            .catch(data => {
+                this.profileUpdateModal.errors = data
+            })
+            .finally(() => {
+                this.loading = false
+            })
+        },
+
+        subscriptionCancel() {
+            if (this.loading) return
+            this.loading = true
+
+            fetch("{% url 'subscription_cancel' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}",
+                },
+            })
+            .then(async response => {
+                const data = await response.json()
+                if (!response.ok) throw data
+                return data
+            })
+            .then(data => {
+                this.subscriptionCancelModal = false
+                this.subscriptionModal = false
+                this.$dispatch("show-message", {
+                    message: data.detail,
+                    messageType: data.detail_type,
+                })
+            })
+            .catch(data => {
+                this.$dispatch("show-message", {
+                    message: data.detail,
+                    messageType: data.detail_type,
+                })
+            })
+            .finally(() => {
+                this.loading = false
+            })
+        },
+
+    }))
+})
+</script>
+{% endblock %}

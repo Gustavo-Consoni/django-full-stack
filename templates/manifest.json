@@ -1,14 +1,14 @@
 {
-    "id": "br.com.dindinja",
-    "name": "Dindinja",
-    "short_name": "Dindinja",
-    "description": "Plataforma de parceria entre empresários e funcionários",
+    "id": "br.com.spacepro",
+    "name": "SpacePro",
+    "short_name": "SpacePro",
+    "description": "Plataforma de treino para resultados consistentes",
     "start_url": "/entrar",
     "scope": "/",
     "dir": "ltr",
     "lang": "pt-BR",
-    "theme_color": "#212121",
-    "background_color": "#212121",
+    "theme_color": "#101010",
+    "background_color": "#101010",
     "orientation": "portrait",
     "display": "standalone",
     "categories": [
@@ -18,7 +18,6 @@
     "launch_handler": {
         "client_mode": "focus-existing"
     },
-    "prefer_related_applications": false,
     "icons": [
         {
             "src": "/static/images/logo/descolada-com-fundo-192x192.png",
@@ -38,12 +37,12 @@
             "type": "image/png"
         },
         {
-            "src": "/static/images/screenshots/2.jpg",
+            "src": "/static/images/screenshots/2.png",
             "sizes": "1290x2796",
             "type": "image/png"
         },
         {
-            "src": "/static/images/screenshots/3.jpg",
+            "src": "/static/images/screenshots/3.png",
             "sizes": "1290x2796",
             "type": "image/png"
         }

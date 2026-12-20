@@ -2,99 +2,40 @@
 {% load static %}
 
 
-{% block "head" %}
-<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/mask@3.15.12/dist/cdn.min.js"></script>
-{% endblock %}
-
-
 {% block "body" %}
-<div class="-z-10 fixed inset-0 mx-auto max-w-xl pointer-events-none">
-    <div class="top-32 left-8 absolute bg-blue-600/30 blur-[128px] rounded-full size-64"></div>
-    <div class="right-8 bottom-0 absolute bg-blue-600/30 blur-[128px] rounded-full size-64"></div>
-    <div class="top-0 absolute bg-linear-to-b from-[#101010] to-transparent w-full h-8"></div>
+<div class="-z-10 fixed inset-0 mx-auto max-w-md pointer-events-none">
+    <div class="top-16 left-0 absolute bg-radial from-blue-600/70 to-transparent blur-[128px] rounded-full size-64"></div>
+    <div class="right-0 bottom-0 absolute bg-radial from-blue-600/70 to-transparent blur-[128px] rounded-full size-64"></div>
+    <div class="sm:hidden top-0 absolute bg-linear-to-b from-[#101010] to-transparent w-full h-8"></div>
 </div>
 
-<form class="space-y-8 w-full max-w-md" @submit.prevent="subscriptionSign()">
-    <div class="flex justify-center items-center gap-x-4">
+<form class="space-y-8 w-full max-w-md" @submit.prevent="subscriptionRenew()">
+    <div class="flex justify-center items-center gap-x-4 bg-white/5 backdrop-blur-xl backdrop-saturate-150 py-4 border border-white/15 rounded-lg">
         <img class="h-12" src="{% static 'images/logo/colada-sem-fundo-192x192.png' %}" loading="lazy">
         <div>
-            <p class="font-teko font-semibold text-2xl">Assinatura SpacePro</p>
+            <p class="font-title text-2xl">Renovação SpacePro</p>
             <p class="text-gray-300 text-sm">Sua próxima versão começa aqui</p>
         </div>
     </div>
     <div class="space-y-8">
-        <c-html.input.select
-            label="Selecione um plano"
-            options="plans"
-            variable="subscription.plan"
-            errors="subscription_errors.plan"
-            required
-        ></c-html.input.select>
-        <div class="space-y-2">
-            <div class="flex items-center gap-2 mb-4">
-                <c-icon.outline.user></c-icon.outline.user>
-                <p class="font-medium text-sm">Dados da conta</p>
-            </div>
-            <c-html.input
-                placeholder="Nome Completo"
-                name="full_name"
-                x-model="subscription.full_name"
-                errors="subscription_errors.full_name"
-                type="text"
-                maxlength="100"
+        <div class="space-y-4">
+            <c-html.input.select
+                label="Selecione um plano"
+                options="{{ plans }}"
+                variable="subscription.plan"
+                errors="subscription_errors.plan"
                 required
-            ></c-html.input>
-            <c-html.input
-                placeholder="Email"
-                name="email"
-                x-model="subscription.email"
-                errors="subscription_errors.email"
-                type="email"
-                maxlength="100"
-                required
-            ></c-html.input>
-            <div class="gap-4 grid grid-cols-2">
-                <c-html.input
-                    placeholder="Telefone"
-                    name="phone_number"
-                    x-model="subscription.phone_number"
-                    errors="subscription_errors.phone_number"
-                    x-mask="(99) 99999-9999"
-                    type="text"
-                    minlength="15"
-                    required
-                ></c-html.input>
-                <c-html.input
-                    placeholder="Data de Nascimento"
-                    name="birth_date"
-                    x-model="subscription.birth_date"
-                    errors="subscription_errors.birth_date"
-                    x-mask="99/99/9999"
-                    type="text"
-                    minlength="10"
-                    required
-                ></c-html.input>
-            </div>
-            <c-html.input
-                placeholder="Senha"
-                name="password"
-                x-model="subscription.password"
-                errors="subscription_errors.password"
-                type="password"
-                maxlength="32"
-                minlength="8"
-                required
-            ></c-html.input>
+            ></c-html.input.select>
         </div>
-        <div class="space-y-2">
-            <div class="flex items-center gap-2 mb-4">
+        <div class="space-y-4">
+            <div class="flex items-center gap-x-2">
                 <c-icon.outline.banknotes></c-icon.outline.banknotes>
                 <p class="font-medium text-sm">Forma de pagamento</p>
             </div>
             <div class="gap-4 grid grid-cols-2">
                 <button
-                    :class="subscription.billing_type == 'PIX' ? 'border-yellow-300 text-yellow-300' : 'border-white/10'"
-                    class="flex flex-col items-center gap-y-2 bg-white/5 p-4 border rounded-lg cursor-pointer Z"
+                    :class="subscription.billing_type == 'PIX' ? 'border-yellow-300 text-yellow-300' : 'border-white/15'"
+                    class="flex flex-col items-center gap-y-2 bg-white/5 hover:bg-white/10 backdrop-blur-xl backdrop-saturate-150 p-4 border rounded-lg duration-300 cursor-pointer"
                     @click="subscription.billing_type = 'PIX'"
                     type="button"
                 >
@@ -102,8 +43,8 @@
                     <span>PIX</span>
                 </button>
                 <button
-                    :class="subscription.billing_type == 'CREDIT_CARD' ? 'border-yellow-300 text-yellow-300' : 'border-white/10'"
-                    class="flex flex-col items-center gap-y-2 bg-white/5 p-4 border rounded-lg cursor-pointer Z"
+                    :class="subscription.billing_type == 'CREDIT_CARD' ? 'border-yellow-300 text-yellow-300' : 'border-white/15'"
+                    class="flex flex-col items-center gap-y-2 bg-white/5 hover:bg-white/10 backdrop-blur-xl backdrop-saturate-150 p-4 border rounded-lg duration-300 cursor-pointer"
                     @click="subscription.billing_type = 'CREDIT_CARD'"
                     type="button"
                 >
@@ -112,8 +53,8 @@
                 </button>
             </div>
         </div>
-        <div class="space-y-2">
-            <div class="flex items-center gap-2 mb-4">
+        <div class="space-y-4">
+            <div class="flex items-center gap-x-2">
                 <c-icon.outline.wallet></c-icon.outline.wallet>
                 <p class="font-medium text-sm">Dados de pagamento</p>
             </div>
@@ -137,17 +78,8 @@
                     required
                 ></c-html.input>
             </div>
-            <c-html.input
-                placeholder="CPF"
-                name="cpf"
-                x-model="subscription.cpf"
-                errors="subscription_errors.cpf"
-                x-mask="999.999.999-99"
-                type="text"
-                required
-            ></c-html.input>
             <template x-if="subscription.billing_type == 'CREDIT_CARD'">
-                <div class="space-y-2">
+                <div class="space-y-4">
                     <c-html.input
                         placeholder="Titular do Cartão"
                         name="holder_name"
@@ -199,12 +131,8 @@
             </p>
             <c-html.button class="w-full" variant="confirm" ::disabled="loading" type="submit">
                 <c-icon.solid.20.arrow_path class="animate-spin" x-show="loading" x-cloak></c-icon.solid.20.arrow_path>
-                <p x-text="loading ? 'Assinando' : 'Assinar'"></p>
+                <p x-show="!loading" x-cloak>Assinar</p>
             </c-html.button>
-        </div>
-        <div class="text-center">
-            <span class="text-sm">Já possui cadastro?</span>
-            <c-html.a variant="link" href="{% url 'login' %}">Acessar plataforma</c-html.a>
         </div>
     </div>
 </form>
@@ -214,7 +142,7 @@
 {% block "components" %}
 <c-modal class="space-y-4 p-4 w-sm" variable="qrcode_modal.show">
     <div class="space-y-2 text-center">
-        <p class="font-teko font-semibold text-3xl">Aguardando Pagamento</p>
+        <p class="font-title text-3xl">Aguardando Pagamento</p>
         <p class="text-gray-300 text-sm">Escaneie o QRCode usando o aplicativo do seu banco para finalizar a assinatura via PIX</p>
     </div>
     <img class="mx-auto rounded-2xl" :src="'data:image/png;base64,' + qrcode_modal.encoded_image">
@@ -245,41 +173,15 @@ document.addEventListener("alpine:init", () => {
         qrcode_modal: {
             show: false,
             payload: null,
-            encoded_image: null
+            encoded_image: null,
         },
         subscription: {
-            plan: new URLSearchParams(window.location.search).get("plano"),
+            plan: "",
             billing_type: "PIX",
         },
         subscription_errors: {},
-        plans: [
-            {
-                id: "masculino - mensal",
-                name: "Plano Masculino - R$ 49,90 / mês",
-            },
-            {
-                id: "feminino - mensal",
-                name: "Plano Feminino - R$ 49,90 / mês",
-            },
-            {
-                id: "casal - mensal",
-                name: "Plano Casal - R$ 79,90 / mês",
-            },
-            {
-                id: "masculino - anual",
-                name: "Plano Masculino - R$ 499,90 / ano",
-            },
-            {
-                id: "feminino - anual",
-                name: "Plano Feminino - R$ 499,90 / ano",
-            },
-            {
-                id: "casal - anual",
-                name: "Plano Casal - R$ 799,90 / ano",
-            },
-        ],
 
-        subscriptionSign() {
+        subscriptionRenew() {
             if (this.qrcode_modal.encoded_image) {
                 this.qrcode_modal.show = true
                 return
@@ -296,7 +198,7 @@ document.addEventListener("alpine:init", () => {
                 delete payload.ccv
             }
 
-            fetch("{% url 'subscription_sign' %}", {
+            fetch("{% url 'subscription_renew' %}", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -317,7 +219,7 @@ document.addEventListener("alpine:init", () => {
                     this.qrcode_modal.show = true
                     this.subscriptionPolling()
                 } else if (this.subscription.billing_type == "CREDIT_CARD") {
-                    window.location.href = "{% url 'subscription_completed' %}"
+                    window.location.href = "{% url 'workouts_template' %}"
                 }
             })
             .catch(data => {
@@ -346,7 +248,7 @@ document.addEventListener("alpine:init", () => {
                 .then(response => {
                     if (response.ok) {
                         clearInterval(this.polling_interval.time)
-                        window.location.href = "{% url 'subscription_completed' %}"
+                        window.location.href = "{% url 'workouts_template' %}"
                     }
                 })
             }, 10000)

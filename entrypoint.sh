@@ -8,4 +8,5 @@ exec gunicorn core.wsgi:application \
     --bind unix:/run/gunicorn/gunicorn.sock \
     --workers 2 \
     --threads 4 \
-    --timeout 30
+    --timeout 30 \
+    --keep-alive 75

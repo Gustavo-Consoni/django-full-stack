@@ -1,5 +1,8 @@
+import sentry_sdk
 from pathlib import Path
 from decouple import config, Csv
+from sentry_sdk.integrations.django import DjangoIntegration
+from django.templatetags.static import static
 
 
 # Build paths inside the project like this: BASE_DIR / "subdir".
@@ -36,6 +39,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_cotton",
     "django_tailwind_cli",
+    "django_celery_beat",
 
     "core",
     "apps.home",
@@ -89,14 +93,14 @@ if config("POSTGRES_HOST"):
             "PASSWORD": config("POSTGRES_PASSWORD"),
             "CONN_MAX_AGE": 120,
             "CONN_HEALTH_CHECKS": True,
-        }
+        },
     }
 else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": BASE_DIR / "db.sqlite3",
-        }
+        },
     }
 
 
@@ -125,8 +129,6 @@ LANGUAGE_CODE = "pt-BR"
 TIME_ZONE = "America/Sao_Paulo"
 
 USE_I18N = True
-
-USE_L10N = True
 
 
 # Static files (CSS, JavaScript, Images)
@@ -162,9 +164,11 @@ AUTH_USER_MODEL = "account.User"
 
 AUTHENTICATION_BACKENDS = ["apps.account.backends.CustomBackend"]
 
+LOGIN_URL = "/entrar"
+
 SESSION_COOKIE_AGE = 60 * 60 * 24
 
-LOGIN_URL = "/entrar"
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 
 
 # Email
@@ -173,7 +177,7 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend" if DEBUG else "
 
 EMAIL_HOST = config("EMAIL_HOST")
 
-EMAIL_PORT = config("EMAIL_PORT")
+EMAIL_PORT = config("EMAIL_PORT", cast=int)
 
 EMAIL_HOST_USER = config("EMAIL_USER")
 
@@ -189,15 +193,10 @@ DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 # HTTPS / SSL
 
 if not DEBUG:
-	CSRF_COOKIE_SECURE = True
-	SECURE_SSL_REDIRECT = True
-	SESSION_COOKIE_SECURE = True
-	SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-
-
-# Django Cotton
-
-COTTON_DIR = "components"
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 # Django Debug Toolbar
@@ -206,6 +205,69 @@ if DEBUG:
     INTERNAL_IPS = ["127.0.0.1"]
     INSTALLED_APPS += ["debug_toolbar"]
     MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
+
+
+# Django Rest Framework
+
+REST_FRAMEWORK = {
+    "DATE_FORMAT": "%d/%m/%Y",
+    "DATETIME_FORMAT": "%d/%m/%Y - %H:%M:%S",
+    "DATE_INPUT_FORMATS": ["%d/%m/%Y", "iso-8601"],
+    "DEFAULT_THROTTLE_RATES": {
+        "subscription_create": "10/day",
+        "subscription_renew": "10/day",
+    },
+    "EXCEPTION_HANDLER": "core.utils.api_exception_handler",
+    "NUM_PROXIES": 1,
+}
+
+
+# Django Cotton
+
+COTTON_DIR = "components"
+
+
+# Django Tailwind CLI
+
+TAILWIND_CLI_SRC_CSS = "core/custom.css"
+
+
+# Django Unfold
+
+UNFOLD = {
+    "SITE_FAVICONS": [
+        {
+            "rel": "icon",
+            "sizes": "192x192",
+            "type": "image/png",
+            "href": lambda request: static("images/logo/descolada-com-fundo-192x192.png"),
+        },
+    ],
+}
+
+
+# Cache
+
+if not DEBUG:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": "redis://redis:6379/0",
+        },
+    }
+
+
+# Celery
+
+CELERY_BROKER_URL = "redis://redis:6379/1"
+
+CELERY_RESULT_BACKEND = "redis://redis:6379/1"
+
+CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+
+CELERY_TASK_ALWAYS_EAGER = DEBUG
+
+CELERY_TASK_EAGER_PROPAGATES = DEBUG
 
 
 # Asaas
@@ -224,3 +286,13 @@ VAPID_PUBLIC_KEY = config("VAPID_PUBLIC_KEY")
 VAPID_PRIVATE_KEY = config("VAPID_PRIVATE_KEY")
 
 VAPID_EMAIL = config("VAPID_EMAIL")
+
+
+# Sentry
+
+if not DEBUG:
+    sentry_sdk.init(
+        dsn=config("SENTRY_DSN"),
+        traces_sample_rate=0.01,
+        integrations=[DjangoIntegration()],
+    )

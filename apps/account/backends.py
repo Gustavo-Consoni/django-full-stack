@@ -7,9 +7,9 @@ class CustomBackend(ModelBackend):
         try:
             user = UserModel.objects.get(email__iexact=username)
         except UserModel.DoesNotExist:
-            return None
+            return
 
-        if user.check_password(password):
+        if user.check_password(password) and self.user_can_authenticate(user):
             return user
-        else:
-            return None
+
+        return

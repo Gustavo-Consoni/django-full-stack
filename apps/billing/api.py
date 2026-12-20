@@ -1,32 +1,24 @@
 import json
 from uuid import uuid4
 from datetime import datetime
-from dateutil.relativedelta import relativedelta
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.throttling import ScopedRateThrottle
 from django.db.models import Q
 from django.core import signing
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.contrib.auth.models import Group
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from apps.account.models import User
-from apps.billing.asaas import AsaasCustomer, AsaasSubscription
-from apps.billing.serializers import SubscriptionSignSerializer
-from apps.billing.utils import activate_subscription, deactivate_subscription
+from apps.billing.asaas import AsaasCustomer, AsaasPayment
+from apps.billing.serializers import SubscriptionCreateSerializer, SubscriptionRenewSerializer
 from apps.billing.models import Customer, Subscription, SubscriptionHistory, Payment, Webhook
-
-
-CYCLE_DELTA = {
-    "WEEKLY": relativedelta(weeks=1),
-    "MONTHLY": relativedelta(months=1),
-    "QUARTERLY": relativedelta(months=3),
-    "SEMIANNUALLY": relativedelta(months=6),
-    "ANNUALLY": relativedelta(years=1),
-}
+from apps.billing.utils import activate_subscription, deactivate_subscription, CYCLE_DELTA
 
 
 class SubscriptionPolling(APIView):
@@ -57,10 +49,12 @@ class SubscriptionPolling(APIView):
         return Response(status=status.HTTP_404_NOT_FOUND)
 
 
-class SubscriptionSign(APIView):
+class SubscriptionCreate(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "subscription_create"
 
     def post(self, request):
-        serializer = SubscriptionSignSerializer(data=request.data)
+        serializer = SubscriptionCreateSerializer(data=request.data)
         if serializer.is_valid():
             data = serializer.validated_data
         else:
@@ -77,26 +71,40 @@ class SubscriptionSign(APIView):
             )
         except Exception:
             return Response({
-                "detail": "CPF ou CEP inválido",
+                "detail": "CPF inválido",
                 "detail_type": "error",
             }, status=status.HTTP_400_BAD_REQUEST)
 
+        contract_id = uuid4().hex
+        first_name, separator, last_name = data["full_name"].partition(" ")
+
         try:
-            contract_id = uuid4().hex
-            first_name, separator, last_name = data["full_name"].partition(" ")
             user = User.objects.create_user(
                 first_name=first_name,
                 last_name=last_name,
                 email=data["email"],
                 password=data["password"],
+                cpf=data["cpf"],
+                phone_number=data["phone_number"],
+                birth_date=data["birth_date"],
+                postal_code=asaas_customer["postalCode"],
+                state=asaas_customer["state"],
+                city=asaas_customer["cityName"],
+                neighborhood=asaas_customer["province"],
+                street=asaas_customer["address"],
+                address_number=asaas_customer["addressNumber"],
             )
         except Exception:
             AsaasCustomer().delete_customer(customer_id=asaas_customer["id"])
-            return Response(status=status.HTTP_400_BAD_REQUEST)
 
-        if data["billing_type"] == "PIX":
-            try:
-                asaas_subscription = AsaasSubscription().create_pix_subscription(
+            return Response({
+                "detail": "Dados de usuário inválidos",
+                "detail_type": "error",
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            if data["billing_type"] == "PIX":
+                asaas_payment = AsaasPayment().create_pix_authorization(
                     contract_id=contract_id,
                     customer_id=asaas_customer["id"],
                     first_value=data["plan"].value,
@@ -104,18 +112,12 @@ class SubscriptionSign(APIView):
                     cycle=data["plan"].cycle,
                     due_date=timezone.localdate().isoformat(),
                     description=data["plan"].name,
+                    payment_creation_mode="MANUAL",
+                    retry_policy="NOT_ALLOWED",
                 )
-            except Exception:
-                user.delete()
-                AsaasCustomer().delete_customer(customer_id=asaas_customer["id"])
-                return Response({
-                    "detail": "Dados de pagamento inválidos",
-                    "detail_type": "error",
-                }, status=status.HTTP_400_BAD_REQUEST)
 
-        elif data["billing_type"] == "CREDIT_CARD":
-            try:
-                asaas_payment = AsaasSubscription().create_credit_card_subscription(
+            elif data["billing_type"] == "CREDIT_CARD":
+                asaas_payment = AsaasPayment().create_payment(
                     customer_id=asaas_customer["id"],
                     billing_type=data["billing_type"],
                     value=data["plan"].value,
@@ -137,29 +139,34 @@ class SubscriptionSign(APIView):
                         "addressNumber": data["address_number"],
                     },
                 )
-            except Exception:
-                user.delete()
-                AsaasCustomer().delete_customer(customer_id=asaas_customer["id"])
-                return Response({
-                    "detail": "Dados de pagamento inválidos",
-                    "detail_type": "error",
-                }, status=status.HTTP_400_BAD_REQUEST)
+        except Exception:
+            user.delete()
+            AsaasCustomer().delete_customer(customer_id=asaas_customer["id"])
+
+            return Response({
+                "detail": "Dados de pagamento inválidos",
+                "detail_type": "error",
+            }, status=status.HTTP_400_BAD_REQUEST)
 
         customer = Customer.objects.create(
-            customer_id=asaas_customer["id"],
             user=user,
+            customer_id=asaas_customer["id"],
         )
 
         subscription = Subscription.objects.create(
+            plan=data["plan"],
+            coupon=None,
+            customer=customer,
             subscription_id=contract_id,
             pix_conciliation_identifier=asaas_payment["immediateQrCode"]["conciliationIdentifier"] if data["billing_type"] == "PIX" else None,
             pix_authorization_id=asaas_payment["id"] if data["billing_type"] == "PIX" else None,
             credit_card_token=asaas_payment["creditCard"]["creditCardToken"] if data["billing_type"] == "CREDIT_CARD" else None,
-            customer=customer,
-            plan=data["plan"],
             billing_type=data["billing_type"],
             status="ACTIVE" if data["billing_type"] == "CREDIT_CARD" else "INACTIVE",
         )
+
+        group, created = Group.objects.get_or_create(name="Aluno")
+        user.groups.add(group)
 
         if data["billing_type"] == "PIX":
             token = signing.dumps(
@@ -171,14 +178,176 @@ class SubscriptionSign(APIView):
 
             return Response({
                 "token": token,
-                "payload": asaas_subscription["payload"],
-                "encoded_image": asaas_subscription["encodedImage"],
+                "payload": asaas_payment["payload"],
+                "encoded_image": asaas_payment["encodedImage"],
             }, status=status.HTTP_200_OK)
 
         elif data["billing_type"] == "CREDIT_CARD":
             SubscriptionHistory.objects.create(
                 subscription=subscription,
                 plan=subscription.plan,
+                coupon=subscription.coupon,
+                status="ACTIVE",
+            )
+
+            return Response({
+                "detail": "Assinatura finalizada",
+                "detail_type": "success",
+            }, status=status.HTTP_200_OK)
+
+
+class SubscriptionRenew(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "subscription_renew"
+
+    def post(self, request):
+        serializer = SubscriptionRenewSerializer(data=request.data)
+        if serializer.is_valid():
+            data = serializer.validated_data
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        if LinkedAccount.objects.filter(
+            member=request.user,
+            accepted_at__isnull=False,
+            ended_at__isnull=True,
+        ).exists():
+            return Response({
+                "detail": "Você possui um vínculo ativo com outra conta",
+                "detail_type": "error",
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        customer = Customer.objects.select_related("subscription").filter(user=request.user).first()
+        subscription = getattr(customer, "subscription", None)
+
+        if subscription and subscription.status == "ACTIVE":
+            return Response({
+                "detail": "Sua assinatura já está ativa",
+                "detail_type": "error",
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            if customer:
+                asaas_customer = AsaasCustomer().update_customer(
+                    customer_id=customer.customer_id,
+                    postal_code=data["postal_code"],
+                    address_number=data["address_number"],
+                )
+            else:
+                asaas_customer = AsaasCustomer().create_customer(
+                    name=request.user.get_full_name(),
+                    cpf_cnpj=request.user.cpf,
+                    email=request.user.email,
+                    mobile_phone=request.user.phone_number,
+                    postal_code=data["postal_code"],
+                    address_number=data["address_number"],
+                )
+        except Exception:
+            return Response({
+                "detail": "CPF inválido",
+                "detail_type": "error",
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        contract_id = uuid4().hex
+
+        try:
+            if data["billing_type"] == "PIX":
+                asaas_payment = AsaasPayment().create_pix_authorization(
+                    contract_id=contract_id,
+                    customer_id=asaas_customer["id"],
+                    first_value=data["plan"].value,
+                    recurring_value=data["plan"].value,
+                    cycle=data["plan"].cycle,
+                    due_date=timezone.localdate().isoformat(),
+                    description=data["plan"].name,
+                    payment_creation_mode="MANUAL",
+                    retry_policy="NOT_ALLOWED",
+                )
+
+            elif data["billing_type"] == "CREDIT_CARD":
+                asaas_payment = AsaasPayment().create_payment(
+                    customer_id=asaas_customer["id"],
+                    billing_type=data["billing_type"],
+                    value=data["plan"].value,
+                    due_date=timezone.localdate().isoformat(),
+                    description=data["plan"].name,
+                    credit_card={
+                        "holderName": data["holder_name"],
+                        "number": data["number"],
+                        "expiryMonth": data["expiry_date"][0],
+                        "expiryYear": data["expiry_date"][1],
+                        "ccv": data["ccv"],
+                    },
+                    credit_card_holder_info={
+                        "name": request.user.get_full_name(),
+                        "email": request.user.email,
+                        "mobilePhone": request.user.phone_number,
+                        "cpfCnpj": request.user.cpf,
+                        "postalCode": data["postal_code"],
+                        "addressNumber": data["address_number"],
+                    },
+                )
+        except Exception:
+            if not customer:
+                AsaasCustomer().delete_customer(customer_id=asaas_customer["id"])
+
+            return Response({
+                "detail": "Dados de pagamento inválidos",
+                "detail_type": "error",
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        request.user.postal_code = asaas_customer["postalCode"]
+        request.user.state = asaas_customer["state"]
+        request.user.city = asaas_customer["cityName"]
+        request.user.neighborhood = asaas_customer["province"]
+        request.user.street = asaas_customer["address"]
+        request.user.address_number = asaas_customer["addressNumber"]
+        request.user.save(update_fields=["postal_code", "state", "city", "neighborhood", "street", "address_number"])
+
+        customer, created = Customer.objects.update_or_create(
+            user=request.user,
+            defaults={
+                "customer_id": asaas_customer["id"],
+            },
+        )
+
+        subscription, created = Subscription.objects.update_or_create(
+            customer=customer,
+            defaults={
+                "plan": data["plan"],
+                "coupon": None,
+                "subscription_id": contract_id,
+                "pix_conciliation_identifier": asaas_payment["immediateQrCode"]["conciliationIdentifier"] if data["billing_type"] == "PIX" else None,
+                "pix_authorization_id": asaas_payment["id"] if data["billing_type"] == "PIX" else None,
+                "credit_card_token": asaas_payment["creditCard"]["creditCardToken"] if data["billing_type"] == "CREDIT_CARD" else None,
+                "billing_type": data["billing_type"],
+                "status": "ACTIVE" if data["billing_type"] == "CREDIT_CARD" else "INACTIVE",
+            },
+        )
+
+        group, created = Group.objects.get_or_create(name="Aluno")
+        request.user.groups.add(group)
+
+        if data["billing_type"] == "PIX":
+            token = signing.dumps(
+                {
+                    "customer_id": customer.customer_id,
+                },
+                salt="subscription-polling",
+            )
+
+            return Response({
+                "token": token,
+                "payload": asaas_payment["payload"],
+                "encoded_image": asaas_payment["encodedImage"],
+            }, status=status.HTTP_200_OK)
+
+        elif data["billing_type"] == "CREDIT_CARD":
+            SubscriptionHistory.objects.create(
+                subscription=subscription,
+                plan=subscription.plan,
+                coupon=subscription.coupon,
                 status="ACTIVE",
             )
 
@@ -226,6 +395,7 @@ class AsaasWebhook(APIView):
             with transaction.atomic():
                 customer_id = (
                     payload.get("payment", {}).get("customer") or
+                    payload.get("subscription", {}).get("customer") or
                     payload.get("authorization", {}).get("customerId") or
                     payload.get("paymentInstruction", {}).get("authorization", {}).get("customerId")
                 )
@@ -257,6 +427,8 @@ class AsaasWebhook(APIView):
                     return Response(status=status.HTTP_200_OK)
 
                 if event in [
+                    "PAYMENT_OVERDUE",
+                    "SUBSCRIPTION_INACTIVATED",
                     "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED", "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED", "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_EXPIRED",
                     "PIX_AUTOMATIC_RECURRING_PAYMENT_INSTRUCTION_REFUSED",
                 ]:
@@ -265,7 +437,7 @@ class AsaasWebhook(APIView):
                     else:
                         deactivate_subscription(subscription)
 
-                elif event in [
+                if event in [
                     "PAYMENT_CREATED", "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED",
                     "PAYMENT_UPDATED", "PAYMENT_OVERDUE", "PAYMENT_REFUNDED",
                 ]:

@@ -74,19 +74,18 @@
         datePickerDay = currentDate.getDay()
         datePickerCalculateDays()
     "
-    class="{{ class }} space-y-2"
+    class="{{ class }} flex flex-col gap-y-2"
 >
-    {% if label %}
-        <p class="font-medium text-white text-sm">{{ label }}</p>
+    {% if label or description %}
+        <div>
+            <label class="font-medium text-white text-sm" for="{{ name }}">{{ label }}</label>
+            <p class="text-gray-300 text-xs">{{ description }}</p>
+        </div>
     {% endif %}
 
-    {% if description %}
-        <p class="text-gray-300 text-xs">{{ description }}</p>
-    {% endif %}
-
-    <div class="relative text-gray-300 text-sm">
+    <div class="relative w-full max-w-md text-gray-300 text-sm">
         <div class="absolute inset-0 cursor-pointer" @click="open = !open"></div>
-        <div :class="{ 'border-blue-600': open }" class="flex items-center gap-2 p-2 border border-[#323232] rounded-sm duration-300">
+        <div :class="{ 'border-blue-600': open }" class="flex items-center gap-x-2 p-2 border border-white/15 rounded-lg duration-300">
             <input
                 class="outline-none w-full"
                 x-model="{{ variable }}"
@@ -96,7 +95,7 @@
             <c-icon.solid.20.calendar-days class="shrink-0"></c-icon.solid.20.calendar-days>
         </div>
         <div
-            class="top-12 left-0 z-10 absolute space-y-8 bg-[#101010] p-4 border border-[#323232] rounded-sm w-full"
+            class="top-12 left-0 z-10 absolute bg-white/5 backdrop-blur-xl backdrop-saturate-150 border border-white/15 rounded-lg w-full"
             @click.outside="open = false"
             x-show="open"
             x-transition
@@ -108,16 +107,16 @@
                     <span>-</span>
                     <span x-text="datePickerYear"></span>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-x-2">
                     <button
-                        class="hover:bg-[#323232] p-1 rounded-full text-white duration-300 cursor-pointer"
+                        class="hover:bg-white/10 p-1 rounded-full text-white duration-300 cursor-pointer"
                         @click="datePickerPreviousMonth()"
                         type="button"
                     >
                         <c-icon.solid.24.chevron-left class="mr-0.5"></c-icon.solid.24.chevron-left>
                     </button>
                     <button
-                        class="hover:bg-[#323232] p-1 rounded-full text-white duration-300 cursor-pointer"
+                        class="hover:bg-white/10 p-1 rounded-full text-white duration-300 cursor-pointer"
                         @click="datePickerNextMonth()"
                         type="button"
                     >
@@ -127,7 +126,7 @@
             </div>
             <div class="grid grid-cols-7">
                 <template x-for="day in datePickerDays">
-                    <div class="font-medium text-gray-300 text-xs text-center" x-text="day"></div>
+                    <div class="font-medium text-xs text-center" x-text="day"></div>
                 </template>
             </div>
             <div class="grid grid-cols-7">
@@ -137,8 +136,8 @@
                 <template x-for="day in datePickerDaysInMonth">
                     <div class="flex justify-center items-center aspect-square">
                         <div
-                            :class="{ 'bg-[#323232] text-white': datePickerIsSelectedDate(day) == true }"
-                            class="flex justify-center items-center hover:bg-[#323232] rounded-full size-7 text-gray-300 hover:text-white text-sm text-center duration-300 cursor-pointer"
+                            :class="{ 'bg-white/10 text-white': datePickerIsSelectedDate(day) == true }"
+                            class="flex justify-center items-center hover:bg-white/10 rounded-full size-7 hover:text-white text-center duration-300 cursor-pointer"
                             @click="datePickerDayClicked(day)"
                             x-text="day"
                         ></div>

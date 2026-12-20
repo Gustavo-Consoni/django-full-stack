@@ -2,75 +2,59 @@
 
 
 <div class="flex justify-between items-center" x-data="navbar">
-    <a href="">
+    <a href="{% url 'login' %}">
         <img class="w-10 sm:w-12" src="{% static 'images/logo/colada-sem-fundo-192x192.png' %}" loading="lazy">
     </a>
 
-    <div class="flex items-center gap-8">
+    <div class="flex items-center gap-x-8 text-white">
         <button class="cursor-pointer" @click="window.history.length > 1 ? history.back() : window.location.href = '/'">
-            <c-icon.outline.arrow_uturn_left class="text-white"></c-icon.outline.arrow_uturn_left>
+            <c-icon.outline.arrow_uturn_left></c-icon.outline.arrow_uturn_left>
         </button>
-        <button class="relative cursor-pointer" @click="notificationSlideOver = true">
-            <c-icon.outline.bell class="text-white"></c-icon.outline.bell>
-            <div class="-top-1 -right-1 absolute bg-red-600 rounded-full size-4 text-white text-xs">0</div>
+        <button class="relative cursor-pointer" @click="notificationModal = true">
+            <c-icon.outline.bell></c-icon.outline.bell>
+            <div class="-top-1 -right-1 absolute bg-red-600 rounded-full size-4 text-xs">0</div>
         </button>
-        <button class="cursor-pointer" @click="menu = true">
-            <c-icon.outline.bars_3 class="text-white"></c-icon.outline.bars_3>
+        <button class="cursor-pointer" @click="menuModal = true">
+            <c-icon.outline.bars_3></c-icon.outline.bars_3>
         </button>
     </div>
 
-    <c-slide_over title="Notificações" variable="notificationSlideOver">
-        <div class="flex-1"></div>
+    <c-modal title="Notificações" variable="notificationModal" position="right">
         <div>
-            <p class="font-medium text-sm">Está tendo problemas para receber notificações?</p>
-            <p class="mt-2 mb-4 text-gray-600 text-sm">Clique no botão abaixo para garantir que os envios voltem a ser recebidos no seu celular</p>
-            <c-html.button class="w-full" variant="confirm" @click="subscribeUser(true)" type="button">Reconfigurar</c-html.button>
+            <p class="font-medium text-white text-sm">Está tendo problemas para receber notificações?</p>
+            <p class="mt-2 text-gray-300 text-sm">Clique no botão abaixo para garantir que os envios voltem a ser recebidos no seu celular</p>
+            <c-html.button class="mt-4 w-full" variant="confirm" @click="subscribeUser(true)" type="button">Reconfigurar</c-html.button>
         </div>
-    </c-slide_over>
+    </c-modal>
 
-    <c-slide_over variable="menu">
-        <img class="rounded-full size-20" src="">
-        <div class="text-sm">
-            <a class="flex items-center gap-4 py-4 border-gray-200 border-b" href="">
-                <c-icon.outline.home></c-icon.home>
+    <c-modal variable="menuModal" position="right">
+        <div class="flex justify-center items-center bg-white mx-auto rounded-full size-16">
+            <p class="font-bold text-gray-300 text-2xl">{{ user.first_name|slice:":1" }}</p>
+        </div>
+        <div class="text-white text-sm">
+            <a class="flex items-center gap-x-4 py-4 border-white/15 border-b" href="">
+                <c-icon.outline.home></c-icon.outline.home>
                 <p>Início</p>
             </a>
-            <a class="flex items-center gap-4 py-4 border-gray-200 border-b" href="">
-                <c-icon.outline.document_plus></c-icon.document_plus>
-                <p>Cadastrar Vaga</p>
-            </a>
-            <a class="flex items-center gap-4 py-4 border-gray-200 border-b" href="">
-                <c-icon.outline.clipboard_document></c-icon.clipboard_document>
-                <p>Vagas Abertas</p>
-            </a>
-            <a class="flex items-center gap-4 py-4 border-gray-200 border-b" href="">
-                <c-icon.outline.clipboard_document_check></c-icon.clipboard_document_check>
-                <p>Vagas Preenchidas</p>
-            </a>
-            <a class="flex items-center gap-4 py-4 border-gray-200 border-b" href="">
-                <c-icon.outline.clipboard_document_list></c-icon.clipboard_document_list>
-                <p>Histórico de Vagas</p>
-            </a>
-            <a class="flex items-center gap-4 py-4 border-gray-200 border-b" href="">
-                <c-icon.outline.user></c-icon.user>
+            <a class="flex items-center gap-x-4 py-4 border-white/15 border-b" href="">
+                <c-icon.outline.user></c-icon.outline.user>
                 <p>Perfil</p>
             </a>
-            <a class="flex items-center gap-4 py-4 border-gray-200 border-b" href="{% url 'logout' %}">
-                <c-icon.outline.arrow_left_start_on_rectangle></c-icon.arrow_left_start_on_rectangle>
+            <a class="flex items-center gap-x-4 py-4 border-white/15 border-b" href="{% url 'logout' %}">
+                <c-icon.outline.arrow_left_start_on_rectangle></c-icon.outline.arrow_left_start_on_rectangle>
                 <p>Sair</p>
             </a>
         </div>
-    </c-slide_over>
+    </c-modal>
 
     <c-modal class="space-y-4 p-4" variable="webpushModal" click="dismissModal()">
-        <div class="flex justify-between items-center">
-            <p class="font-medium">Ative as notificações</p>
+        <div class="flex justify-between items-center text-white">
+            <p class="font-teko font-semibold text-xl text-center tracking-wide">Ative as notificações</p>
             <button class="cursor-pointer" @click="dismissModal()" type="button">
                 <c-icon.solid.20.x_mark></c-icon.solid.20.x_mark>
             </button>
         </div>
-        <div class="border-gray-200 border-t"></div>
-        <p class="text-gray-600 text-sm">Fique por dentro das novidades em tempo real, receba alertas instantâneos sobre vagas e conteúdos importantes para você</p>
+        <p class="text-gray-300 text-sm">Fique por dentro das novidades em tempo real, receba alertas instantâneos sobre treinos e conteúdos importantes para você</p>
         <c-html.button class="w-full" variant="confirm" @click="subscribeUser()" type="button">Permitir</c-html.button>
     </c-modal>
 </div>
@@ -80,19 +64,26 @@
 document.addEventListener("alpine:init", () => {
     Alpine.data("navbar", () => ({
 
-        menu: false,
-        notificationSlideOver: false,
+        menuModal: false,
+        notificationModal: false,
         webpushModal: false,
-        cooldownDays: 3,
 
         async init() {
             if (!this.isSupported()) return
+
+            if (Notification.permission === "granted") {
+                await this.syncSubscription()
+                return
+            }
+
             if (Notification.permission !== "default") return
+
+            if (!this.isInstalled()) return
 
             const dismissedAt = localStorage.getItem("webpush_modal_dismissed_at")
             if (dismissedAt) {
                 const elapsed = Date.now() - parseInt(dismissedAt)
-                const cooldown = this.cooldownDays * 24 * 60 * 60 * 1000
+                const cooldown = 1000 * 60 * 60 * 24 * 3
                 if (elapsed < cooldown) return
             }
 
@@ -103,14 +94,53 @@ document.addEventListener("alpine:init", () => {
             return "Notification" in window && "serviceWorker" in navigator && "PushManager" in window
         },
 
+        isInstalled() {
+            return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
+        },
+
         dismissModal() {
             this.webpushModal = false
             localStorage.setItem("webpush_modal_dismissed_at", Date.now())
         },
 
+        async syncSubscription() {
+            try {
+                const reg = await navigator.serviceWorker.ready
+                let sub = await reg.pushManager.getSubscription()
+
+                if (!sub) {
+                    sub = await reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: this.urlBase64ToUint8Array("{{ vapid_public_key }}"),
+                    })
+                }
+
+                if (sub.endpoint === "{{ request.session.webpush_endpoint|escapejs }}") return
+
+                await this.saveSubscription(sub)
+            } catch (error) {
+                console.error("Erro ao sincronizar push:", error)
+            }
+        },
+
+        async saveSubscription(sub) {
+            const response = await fetch("{% url 'webpush_subscribe' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}",
+                },
+                body: JSON.stringify(sub.toJSON()),
+            })
+
+            if (!response.ok) {
+                throw new Error(`Servidor retornou status ${response.status}`)
+            }
+        },
+
         async subscribeUser() {
             this.webpushModal = false
-            this.notificationSlideOver = false
+            this.notificationModal = false
 
             if (!this.isSupported()) {
                 alert("Seu navegador não suporta notificações. Use Google Chrome ou Safari para ativar")
@@ -147,18 +177,11 @@ document.addEventListener("alpine:init", () => {
                     applicationServerKey: this.urlBase64ToUint8Array("{{ vapid_public_key }}"),
                 })
 
-                const response = await fetch("{% url 'webpush_subscribe' %}", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRFToken": "{{ csrf_token }}",
-                    },
-                    body: JSON.stringify(sub.toJSON()),
-                })
-
-                if (!response.ok) {
+                try {
+                    await this.saveSubscription(sub)
+                } catch (error) {
                     await sub.unsubscribe()
-                    throw new Error(`Servidor retornou status ${response.status}`)
+                    throw error
                 }
 
                 localStorage.removeItem("webpush_modal_dismissed_at")

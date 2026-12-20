@@ -34,18 +34,17 @@ class CustomUserManager(UserManager):
 
 
 class User(AbstractUser):
-    email          = models.EmailField(unique=True, verbose_name="Email")
-    username       = models.CharField(max_length=50, null=True, blank=True, verbose_name="Usuário")
+    username       = models.CharField(max_length=50, unique=True, null=True, blank=True, verbose_name="Usuário")
+    email          = models.EmailField(max_length=100, unique=True, verbose_name="E-mail")
+    cpf            = models.CharField(max_length=20, unique=True, null=True, blank=True, verbose_name="CPF")
     phone_number   = models.CharField(max_length=20, null=True, blank=True, verbose_name="Telefone")
     birth_date     = models.DateField(null=True, blank=True, verbose_name="Data de Nascimento")
-
     postal_code    = models.CharField(max_length=10, null=True, blank=True, verbose_name="Cep")
     state          = models.CharField(max_length=50, null=True, blank=True, verbose_name="Estado")
     city           = models.CharField(max_length=50, null=True, blank=True, verbose_name="Cidade")
     neighborhood   = models.CharField(max_length=100, null=True, blank=True, verbose_name="Bairro")
     street         = models.CharField(max_length=100, null=True, blank=True, verbose_name="Rua")
     address_number = models.CharField(max_length=10, null=True, blank=True, verbose_name="Número")
-    complement     = models.CharField(max_length=100, null=True, blank=True, verbose_name="Complemento")
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -56,10 +55,12 @@ class User(AbstractUser):
 
     def clean(self):
         super().clean()
-        if self.username == "":
-            self.username = None
+        self.username = (self.username or "").strip().lower() or None
+        self.email = (self.email or "").strip().lower() or None
+        self.cpf = (self.cpf or "").strip() or None
 
     def save(self, *args, **kwargs):
-        if self.username == "":
-            self.username = None
+        self.username = (self.username or "").strip().lower() or None
+        self.email = (self.email or "").strip().lower() or None
+        self.cpf = (self.cpf or "").strip() or None
         super().save(*args, **kwargs)

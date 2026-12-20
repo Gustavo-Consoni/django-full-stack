@@ -11,11 +11,16 @@ class WebpushSubscriptionAdmin(ModelAdmin):
     actions = ["send_test_notification_action"]
 
     def send_test_notification_action(self, request, queryset):
-        for subscription in queryset:
+        for user_id in set(queryset.values_list("user_id", flat=True)):
             notify_user.delay(
-                user_id=subscription.user_id,
+                user_id=user_id,
                 title="Notificação de Teste",
                 body="Esta é uma notificação de teste enviada pelo Django Admin",
             )
-        self.message_user(request, "Notificação de teste enviada para as subscriptions selecionadas.")
+
+        self.message_user(
+            request,
+            "Notificação de teste enviada para as subscriptions selecionadas",
+        )
+
     send_test_notification_action.short_description = "Enviar notificação de teste para selecionados"

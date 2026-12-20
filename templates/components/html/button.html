@@ -6,13 +6,13 @@
         {% if variant == 'link' %}
             text-blue-400 hover:text-blue-300 font-medium
         {% elif variant == 'confirm' %}
-            flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-sm font-semibold text-white
+            bg-blue-600 hover:bg-blue-500 font-semibold px-4 py-2 text-white
         {% elif variant == 'cancel' %}
-            flex justify-center items-center gap-2 bg-red-600 hover:bg-red-400 px-4 py-2 rounded-sm font-semibold text-white
+            bg-red-600 hover:bg-red-400 font-semibold px-4 py-2 text-white
         {% else %}
-            flex justify-center items-center gap-2 bg-[#101010] hover:bg-[#212121] px-4 py-2 border border-[#323232] rounded-sm font-semibold text-white
+            bg-white/5 hover:bg-white/10 border border-white/15 font-semibold px-4 py-2 text-white
         {% endif %}
-        text-sm duration-300 cursor-pointer
+        inline-flex justify-center items-center gap-x-2 rounded-lg text-sm duration-300 cursor-pointer
     "
     {{ attrs }}
 >

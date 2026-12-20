@@ -1,17 +1,52 @@
-<c-vars variable class />
+<c-vars class variable click title position />
 
 <div
-    class="z-50 fixed inset-0 flex justify-center items-center bg-black/50"
-    @click.stop="{{ variable }} = false"
+    class="z-40 fixed inset-0 backdrop-blur-xs"
+    @click.stop="{% if click %} {{ click }} {% else %} {{ variable }} = false {% endif %}"
+    x-effect="document.body.classList.toggle('overflow-hidden', {{ variable }})"
     x-show="{{ variable }}"
     x-transition.opacity.duration.500ms
     x-cloak
 >
-    <div
-        class="{{ class }} bg-[#212121] max-sm:mx-8 border border-[#323232] rounded-lg w-full max-w-lg"
-        @click.stop
-        {{ attrs }}
-    >
-        {{ slot }}
-    </div>
+</div>
+
+<div
+    {% if position == 'left' %}
+        :class="{{ variable }} ? 'translate-x-0' : '-translate-x-full'"
+    {% elif position == 'right' %}
+        :class="{{ variable }} ? 'translate-x-0' : 'translate-x-full'"
+    {% elif position == 'top' %}
+        :class="{{ variable }} ? 'translate-y-0' : '-translate-y-full'"
+    {% elif position == 'bottom' %}
+        :class="{{ variable }} ? 'translate-y-0' : 'translate-y-full'"
+    {% else %}
+        :class="{{ variable }} ? 'scale-100 opacity-100' : 'scale-0 opacity-0'"
+    {% endif %}
+    class="
+        {{ class }} z-40 fixed bg-[#101010]/10 backdrop-blur-xl backdrop-saturate-150 border-white/15 duration-500
+        {% if position == 'left' %}
+            top-0 left-0 space-y-8 p-4 border-y border-r w-64 sm:w-80 h-svh
+        {% elif position == 'right' %}
+            top-0 right-0 space-y-8 p-4 border-y border-l w-64 sm:w-80 h-svh
+        {% elif position == 'top' %}
+            top-0 left-1/2 border-x border-b rounded-b-4xl w-full max-w-xl -translate-x-1/2
+        {% elif position == 'bottom' %}
+            bottom-0 left-1/2 border-x border-t rounded-t-4xl w-full max-w-xl -translate-x-1/2
+        {% else %}
+            top-1/2 left-1/2 border rounded-4xl max-w-[min(32rem,calc(100%-32px))] max-h-[calc(100%-64px)] overflow-y-auto -translate-x-1/2 -translate-y-1/2
+        {% endif %}
+    "
+    @click.stop
+    x-cloak
+    {{ attrs }}
+>
+    {% if title %}
+        <div class="flex justify-between items-center">
+            <p class="font-title text-2xl">{{ title }}</p>
+            <button @click.stop="{{ variable }} = false">
+                <c-icon.outline.x_mark></c-icon.outline.x_mark>
+            </button>
+        </div>
+    {% endif %}
+    {{ slot }}
 </div>

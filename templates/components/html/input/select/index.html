@@ -20,19 +20,18 @@
         const option = {{ options }}.find(option => option.id == selected.id)
         if (option) selected.name = option.name
     "
-    class="{{ class }} space-y-2"
+    class="{{ class }} flex flex-col gap-y-2"
     x-modelable="selected.id"
     x-model="{{ variable }}"
 >
-    {% if label %}
-        <p class="font-medium text-white text-sm">{{ label }}</p>
+    {% if label or description %}
+        <div>
+            <label class="font-medium text-white text-sm" for="{{ name }}">{{ label }}</label>
+            <p class="text-gray-300 text-xs">{{ description }}</p>
+        </div>
     {% endif %}
 
-    {% if description %}
-        <p class="text-xs">{{ description }}</p>
-    {% endif %}
-
-    <div class="relative text-gray-300 text-sm">
+    <div class="relative w-full max-w-md text-gray-300 text-sm">
         <div
             class="absolute inset-0 cursor-pointer"
             @click="
@@ -42,7 +41,7 @@
                 {% endif %}
             "
         ></div>
-        <div :class="{ 'border-blue-600': open }" class="flex items-center gap-2 p-2 border border-[#323232] rounded-sm duration-300">
+        <div :class="{ 'border-blue-600': open }" class="flex items-center gap-x-2 p-2 border border-white/15 rounded-lg duration-300">
             <input
                 class="outline-none w-full"
                 x-model="selected.name"
@@ -53,24 +52,24 @@
             <c-icon.solid.20.chevron_up_down class="shrink-0"></c-icon.solid.20.chevron_up_down>
         </div>
         <div
-            class="top-12 left-0 z-10 absolute bg-[#101010] border border-[#323232] rounded-sm w-full"
+            class="top-12 left-0 z-10 absolute bg-white/5 backdrop-blur-xl backdrop-saturate-150 border border-white/15 rounded-lg w-full"
             @click.outside="open = false"
             x-show="open"
             x-transition
             x-cloak
         >
             {% if search %}
-                <div class="relative">  
+                <div class="relative">
                     <c-icon.solid.20.magnifying-glass class="top-2 left-2 -z-10 absolute text-white cursor-text"></c-icon.solid.20.magnifying-glass>
                     <input class="py-2 pr-8 pl-10 outline-none w-full" x-model="search" x-ref="search" type="text" />
-                    <div class="border-[#323232] border-b"></div>
+                    <div class="border-white/15 border-b"></div>
                 </div>
             {% endif %}
             <div class="max-h-40 overflow-y-auto">
                 <template x-for="option in filteredOptions" :key="option.id">
                     <div
-                        :class="{ 'bg-[#212121]': selected.id == option.id }"
-                        class="flex justify-between items-center gap-2 hover:bg-[#212121] p-2 duration-300 cursor-pointer"
+                        :class="{ 'bg-white/10': selected.id == option.id }"
+                        class="flex justify-between items-center gap-x-2 hover:bg-white/10 p-2 duration-300 cursor-pointer"
                         @click="
                             if (selected.id == option.id) {
                                 selected = {

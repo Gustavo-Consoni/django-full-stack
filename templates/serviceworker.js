@@ -1,9 +1,7 @@
-const CACHE_VERSION = "v1.0.0"
+const CACHE_VERSION = "v1.0"
+const staticCacheName = `spacepro-${CACHE_VERSION}`
+const filesToCache = ["/offline"]
 const VAPID_PUBLIC_KEY = "{{ vapid_public_key }}"
-const staticCacheName = `dindinja-${CACHE_VERSION}`
-const filesToCache = [
-    "/offline",
-]
 
 function urlBase64ToUint8Array(base64String) {
     const padding = "=".repeat((4 - base64String.length % 4) % 4)
@@ -13,13 +11,10 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 self.addEventListener("install", event => {
-    self.skipWaiting()
     event.waitUntil(
-        caches.open(staticCacheName).then(cache =>
-            cache.addAll(filesToCache.map(url => 
-                new Request(url, { cache: "reload" }))
-            )
-        )
+        caches.open(staticCacheName)
+        .then(cache => cache.addAll(filesToCache.map(url => new Request(url, { cache: "reload" }))))
+        .then(() => self.skipWaiting())
     )
 })
 
@@ -28,11 +23,12 @@ self.addEventListener("activate", event => {
         caches.keys().then(cacheNames => {
             return Promise.all(
                 cacheNames
-                .filter(cacheName => cacheName.startsWith("dindinja-"))
+                .filter(cacheName => cacheName.startsWith("spacepro-"))
                 .filter(cacheName => cacheName !== staticCacheName)
                 .map(cacheName => caches.delete(cacheName))
             )
-        }).then(() => self.clients.claim())
+        })
+        .then(() => self.clients.claim())
     )
 })
 
@@ -59,16 +55,15 @@ self.addEventListener("push", event => {
 
 self.addEventListener("notificationclick", event => {
     event.notification.close()
-    const targetUrl = event.notification.data?.url || "/entrar"
+    const targetUrl = event.notification.data.url
     event.waitUntil(
         self.clients.matchAll({
             type: "window",
-            includeUncontrolled: true,
+            includeUncontrolled: false,
         }).then(clientList => {
-            for (const client of clientList) {
-                if ("focus" in client && "navigate" in client) {
-                    return client.navigate(targetUrl).then(navigatedClient => navigatedClient?.focus())
-                }
+            const client = clientList.find(client => "focus" in client && "navigate" in client)
+            if (client) {
+                return client.focus().then(focusedClient => focusedClient.navigate(targetUrl))
             }
             return self.clients.openWindow(targetUrl)
         })
@@ -80,7 +75,7 @@ self.addEventListener("pushsubscriptionchange", event => {
         self.registration.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-        }).then(newSubscription => fetch("/webpush/resubscribe", {
+        }).then(newSubscription => fetch("{% url 'webpush_resubscribe' %}", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

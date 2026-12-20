@@ -1,0 +1,38 @@
+{% extends "layouts/centralized.html" %}
+
+
+{% block "body" %}
+<div>
+    <p class="font-medium text-blue-400 text-sm">Excluir Conta</p>
+    <p class="mt-2 font-semibold text-white text-2xl md:text-3xl">Você realmente deseja continuar?</p>
+    <p class="mt-4 text-gray-300">Garanta que você esteja logado para que possamos identificar seu usuário</p>
+    <form
+        method="POST"
+        action="{% url 'delete_account' %}"
+        @submit.prevent="
+            if (loading) return;
+            loading = true;
+            requestAnimationFrame(() => requestAnimationFrame(() => $el.submit()));
+        "
+    >
+        {% csrf_token %}
+        <c-html.button class="mt-8" variant="confirm" ::disabled="loading" type="submit">
+            <c-icon.solid.20.arrow_path class="animate-spin" x-show="loading" x-cloak></c-icon.solid.20.arrow_path>
+            <p x-show="!loading" x-cloak>Confirmar</p>
+        </c-html.button>
+    </form>
+</div>
+{% endblock %}
+
+
+{% block "script" %}
+<script>
+document.addEventListener("alpine:init", () => {
+    Alpine.data("alpine", () => ({
+
+        loading: false,
+
+    }))
+})
+</script>
+{% endblock %}

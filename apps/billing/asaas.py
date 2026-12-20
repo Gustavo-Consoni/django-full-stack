@@ -93,9 +93,9 @@ class AsaasCustomer(AsaasBase):
         )
 
 
-class AsaasSubscription(AsaasBase):
+class AsaasPayment(AsaasBase):
 
-    def create_pix_subscription(self, contract_id, customer_id, first_value, recurring_value, cycle, due_date, description, payment_creation_mode="SUBSCRIPTION"):
+    def create_pix_authorization(self, contract_id, customer_id, first_value, recurring_value, cycle, due_date, description):
         """ https://docs.asaas.com/reference/criar-uma-autorizacao-pix-automatico """
         return self.send_request(
             path="pix/automatic/authorizations",
@@ -112,47 +112,16 @@ class AsaasSubscription(AsaasBase):
                     "originalValue": float(first_value),
                     "description": description,
                 },
-                "paymentCreationMode": payment_creation_mode,
+                "paymentCreationMode": "MANUAL",
             },
         )
 
-    def delete_pix_subscription(self, pix_authorization_id):
+    def delete_pix_authorization(self, pix_authorization_id):
         """ https://docs.asaas.com/reference/cancelar-uma-autorizacao-pix-automatico """
         return self.send_request(
             path=f"pix/automatic/authorizations/{pix_authorization_id}",
             method="DELETE",
         )
-
-    def create_credit_card_subscription(self, customer_id, value, next_due_date, description, external_reference=None, credit_card=None, credit_card_holder_info=None, credit_card_token=None):
-        """ https://docs.asaas.com/reference/criar-nova-assinatura """
-        body = {
-            "customer": customer_id,
-            "billingType": "CREDIT_CARD",
-            "value": float(value),
-            "nextDueDate": next_due_date,
-            "description": description,
-            "externalReference": external_reference,
-            "creditCard": credit_card,
-            "creditCardHolderInfo": credit_card_holder_info,
-            "creditCardToken": credit_card_token,
-        }
-        body = {key: value for key, value in body.items() if value not in [None, "", [], {}]}
-
-        return self.send_request(
-            path=f"subscriptions",
-            method="POST",
-            body=body,
-        )
-
-    def delete_credit_card_subscription(self, subscription_id):
-        """ https://docs.asaas.com/reference/remover-assinatura """
-        return self.send_request(
-            path=f"subscriptions/{subscription_id}",
-            method="DELETE",
-        )
-
-
-class AsaasPayment(AsaasBase):
 
     def get_payment(self, payment_id):
         """ https://docs.asaas.com/reference/recuperar-uma-unica-cobranca """

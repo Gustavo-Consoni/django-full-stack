@@ -3,7 +3,7 @@ from apps.account.models import User
 
 
 class WebpushSubscription(models.Model):
-    user       = models.OneToOneField(User, on_delete=models.CASCADE, related_name="webpush_subscription", verbose_name="Usuário")
+    user       = models.ForeignKey(User, on_delete=models.CASCADE, related_name="webpush_subscriptions", verbose_name="Usuário")
     endpoint   = models.TextField(unique=True)
     auth       = models.TextField()
     p256dh     = models.TextField()

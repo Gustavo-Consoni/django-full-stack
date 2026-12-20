@@ -4,8 +4,10 @@ venv/
 media/
 .claude/
 CLAUDE.md
+.DS_Store
 db.sqlite3
 __pycache__/
 .django_tailwind_cli/
 requirements-dev.txt
 service_account.json
+firebase-adminsdk.json
