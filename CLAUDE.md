@@ -246,6 +246,9 @@ escalas de tipografia (`text-sm`, `text-2xl`), `border`, `blur-*`, opacidades e 
 (`w-1/2`, `inset-0`). Valores arbitrários (`blur-[128px]`, `-top-28`) são exceção — use só quando
 não houver alternativa na escala.
 
+Exceção para ícones: `size-5` e `size-6` são permitidos na prop `size` dos componentes `c-icon`
+(tamanhos nativos do Heroicons).
+
 ---
 
 # Regra 3 — Arredondamento
@@ -276,6 +279,20 @@ Sempre reutilize os componentes existentes em `templates/components/` antes de e
 | `<c-message>` | toast global (já incluso nos layouts) |
 | `<c-navbar>` | topo (já incluso no `standard.html`) |
 | `<c-icon.outline.<nome>>` / `<c-icon.solid.<16\|20\|24>.<nome>>` | ícones Heroicons |
+| `<c-icon.brand.<nome>>` | logos de marcas (`apple`, `google_play`) |
+
+Ícones: nomes sempre com `_` (`calendar_days`, nunca `calendar-days`). Para mudar o tamanho use a prop
+`size` (`<c-icon.outline.bell size="size-8">`), nunca `size-*` dentro de `class`. Não escreva `<svg>` direto nas páginas.
+
+Escolha a pasta do ícone pelo tamanho final na tela, pois cada uma tem um desenho próprio para aquele tamanho
+(para 16px use `solid.16`, nunca `solid.20` com `size="size-4"`):
+
+| Pasta | Quando usar |
+|---|---|
+| `outline` | padrão para navegação, títulos e ícones de destaque (24px ou mais) |
+| `solid.20` | dentro de botões, inputs, selects e toasts |
+| `solid.16` | espaços apertados: badges, textos `text-xs`, tabelas densas |
+| `solid.24` | ícone cheio em tamanho grande (ex.: estado ativo de um item do menu) |
 
 Componente novo vai em `templates/components/`, declara suas props com `<c-vars class ... />`,
 aceita `class` como primeira classe do elemento raiz e repassa `{{ attrs }}`.
