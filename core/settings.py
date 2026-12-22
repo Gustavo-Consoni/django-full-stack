@@ -42,9 +42,9 @@ INSTALLED_APPS = [
     "django_celery_beat",
 
     "core",
-    "apps.home",
     "apps.account",
     "apps.billing",
+    "apps.home",
     "apps.notification",
 ]
 

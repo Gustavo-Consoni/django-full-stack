@@ -6,9 +6,9 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path("unfold/", admin.site.urls),
-    path("", include("apps.home.urls")),
     path("", include("apps.account.urls")),
     path("", include("apps.billing.urls")),
+    path("", include("apps.home.urls")),
     path("", include("apps.notification.urls")),
 ]
 
